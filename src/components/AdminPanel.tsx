@@ -107,13 +107,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
                 setPin(e.target.value);
                 setPinError(false);
               }}
-              placeholder="Nhập mã PIN (Mặc định: 123456)"
+              placeholder="Nhập mã PIN"
               className={`w-full text-center text-lg font-mono tracking-widest py-3 px-4 bg-slate-50 dark:bg-slate-900 border rounded-xl focus:bg-white dark:bg-slate-800 focus:ring-2 ${pinError ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600 focus:ring-amber-500'
                 }`}
             />
             {pinError && (
               <p className="text-xs text-rose-600 font-medium mt-1.5 flex items-center justify-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" /> Mã PIN không hợp lệ! Hãy thử 123456
+                <AlertCircle className="w-3.5 h-3.5" /> Mã PIN không hợp lệ!
               </p>
             )}
           </div>
@@ -125,10 +125,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
             Đăng Nhập Quản Trị
           </button>
         </form>
-
-        <p className="text-[11px] text-slate-400 border-t border-slate-100 dark:border-slate-700 pt-3">
-          💡 Mã PIN demo mặc định là <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-700 dark:text-slate-300 font-mono">123456</code>
-        </p>
       </div>
     );
   }

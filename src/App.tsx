@@ -115,7 +115,8 @@ export default function App() {
     fetchItems();
   };
 
-  const completedCount = items.filter((x) => x.trangThai === 'Đã hoàn thành').length;
+  const feedbackItems = items.filter((x) => x.danhMuc !== 'Chia sẻ cộng đồng ấp');
+  const completedCount = feedbackItems.filter((x) => x.trangThai === 'Đã hoàn thành').length;
 
   return (
     <div className={`min-h-screen flex flex-col font-sans antialiased ${isDarkMode ? 'dark bg-slate-900 text-slate-100 selection:bg-sky-500 selection:text-white' : 'bg-slate-100/70 text-slate-800 selection:bg-sky-500 selection:text-white'}`}>
@@ -123,7 +124,7 @@ export default function App() {
       <Header
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        totalCount={items.length}
+        totalCount={feedbackItems.length}
         completedCount={completedCount}
         themeColor={themeColor}
         setThemeColor={setThemeColor}
