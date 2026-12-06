@@ -50,25 +50,27 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Top Bar Banner */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-inner shrink-0 overflow-hidden border-2 border-white/30">
+          {/*
+            Điện thoại: hai dòng tên cơ quan nằm trên cùng, trải hết chiều ngang; cỡ chữ tính theo
+            bề rộng màn hình để mỗi dòng luôn nằm gọn trên một hàng. Từ sm trở lên: logo bên trái.
+          */}
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 items-center">
+            <div className="col-span-2 sm:col-span-1 sm:col-start-2 flex items-center">
+              <span className={`px-2.5 py-0.5 rounded-full text-[length:calc((100vw-2rem)/38)] sm:text-[11px] whitespace-nowrap sm:whitespace-normal font-medium border ${badgeBg}`}>
+                ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM XÃ AN THỚI ĐÔNG
+              </span>
+            </div>
+            <h1 className="col-span-2 sm:col-span-1 sm:col-start-2 text-[length:calc((100vw-2rem)/36.5)] sm:text-lg whitespace-nowrap sm:whitespace-normal font-black tracking-tight mt-1.5 sm:mt-0.5 uppercase leading-snug sm:leading-snug">
+              DASHBOARD ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM{' '}
+              <br className="hidden sm:block" />
+              XÃ AN THỚI ĐÔNG
+            </h1>
+            <div className="col-start-1 row-start-3 sm:row-start-1 sm:row-span-3 mt-3 sm:mt-0 w-14 h-14 rounded-full bg-white flex items-center justify-center shadow-inner shrink-0 overflow-hidden border-2 border-white/30">
               <img src="https://i.postimg.cc/6TMP7LP0/515442084-3904851699659325-724518109117710540-n.jpg" alt="Logo MTTQ Xã An Thới Đông" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${badgeBg}`}>
-                  ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM XÃ AN THỚI ĐÔNG
-                </span>
-              </div>
-              <h1 className="text-base sm:text-lg font-black tracking-tight mt-0.5 uppercase leading-snug">
-                DASHBOARD ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM
-                <br />
-                XÃ AN THỚI ĐÔNG
-              </h1>
-              <p className="text-white/80 text-xs sm:text-sm mt-0.5 font-light">
-                Hệ thống Quản lý Góp ý, Phản ảnh, Kiến nghị cho đoàn viên, hội viên và nhân dân
-              </p>
-            </div>
+            <p className="col-start-2 text-white/80 text-xs sm:text-sm mt-3 sm:mt-0.5 font-light">
+              Hệ thống Quản lý Góp ý, Phản ảnh, Kiến nghị cho đoàn viên, hội viên và nhân dân
+            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3">
