@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PhanAnhItem, DANH_MUC_LIST, DanhMucPhanAnh } from '../types';
 import { 
   ResponsiveContainer, 
@@ -31,12 +31,16 @@ const CATEGORY_COLORS: Record<DanhMucPhanAnh, string> = {
   'Khác': '#8b5cf6', // Purple
 };
 
-const AnimatedNumber = ({ value, duration = 4000 }: { value: number; duration?: number }) => {
-  const [currentValue, setCurrentValue] = useState(0);
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Hiệu ứng đếm số ngắn (0,8 giây); bỏ hẳn nếu người dùng bật "giảm chuyển động" trong máy.
+const AnimatedNumber = ({ value, duration = 800 }: { value: number; duration?: number }) => {
+  const [currentValue, setCurrentValue] = useState(() => (prefersReducedMotion() ? value : 0));
 
   useEffect(() => {
-    if (value === 0) {
-      setCurrentValue(0);
+    if (value === 0 || prefersReducedMotion()) {
+      setCurrentValue(value);
       return;
     }
     
@@ -70,68 +74,106 @@ const AnimatedNumber = ({ value, duration = 4000 }: { value: number; duration?: 
 export const DashboardView: React.FC<DashboardViewProps> = ({ items }) => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Tách riêng "Chia sẻ cộng đồng ấp" (đóng góp cộng đồng, không tính vào phản ánh & điểm nóng)
-  const feedbackItems = items.filter((x) => x.danhMuc !== COMMUNITY_CATEGORY);
-  const communityItems = items.filter((x) => x.danhMuc === COMMUNITY_CATEGORY);
+  // Các số liệu chỉ phụ thuộc vào items: tính lại khi dữ liệu đổi, không tính lại ở mỗi lần render.
+  const {
+    feedbackItems,
+    total,
+    newCount,
+    processCount,
+    doneCount,
+    resolutionRate,
+    communityTotal,
+    communityByAp,
+    latestCommunityItems,
+    categoryData,
+    hotspotData,
+    pendingAllCount,
+    urgentPendingItems,
+    completedWithImages,
+  } = useMemo(() => {
+    // Tách riêng "Chia sẻ cộng đồng ấp" (đóng góp cộng đồng, không tính vào phản ánh & điểm nóng)
+    const feedbackItems = items.filter((x) => x.danhMuc !== COMMUNITY_CATEGORY);
+    const communityItems = items.filter((x) => x.danhMuc === COMMUNITY_CATEGORY);
 
-  const total = feedbackItems.length;
-  const newCount = feedbackItems.filter((x) => x.trangThai === 'Mới tiếp nhận').length;
-  const processCount = feedbackItems.filter((x) => x.trangThai === 'Đang xử lý').length;
-  const doneCount = feedbackItems.filter((x) => x.trangThai === 'Đã hoàn thành').length;
-  const resolutionRate = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+    const total = feedbackItems.length;
+    const newCount = feedbackItems.filter((x) => x.trangThai === 'Mới tiếp nhận').length;
+    const processCount = feedbackItems.filter((x) => x.trangThai === 'Đang xử lý').length;
+    const doneCount = feedbackItems.filter((x) => x.trangThai === 'Đã hoàn thành').length;
+    const resolutionRate = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
-  const communityTotal = communityItems.length;
-  const communityNeighborhoodMap: Record<string, number> = {};
-  communityItems.forEach((item) => {
-    communityNeighborhoodMap[item.khuPho] = (communityNeighborhoodMap[item.khuPho] || 0) + 1;
-  });
-  const communityByAp = Object.entries(communityNeighborhoodMap)
-    .map(([khuPho, count]) => ({ khuPho, count }))
-    .sort((a, b) => b.count - a.count);
-  const latestCommunityItems = communityItems.slice(0, 4);
-
-  // Category statistics data for Pie Chart (chỉ 5 danh mục phản ánh, không gồm Chia sẻ cộng đồng ấp)
-  const categoryData = FEEDBACK_CATEGORIES.map((dm) => {
-    const count = feedbackItems.filter((x) => x.danhMuc === dm).length;
-    return {
-      name: dm,
-      value: count,
-      color: CATEGORY_COLORS[dm]
-    };
-  }).filter((x) => x.value > 0);
-
-  // Top Neighborhoods Hotspot data for Bar Chart (không tính Chia sẻ cộng đồng ấp)
-  const neighborhoodMap: Record<string, number> = {};
-  feedbackItems.forEach((item) => {
-    neighborhoodMap[item.khuPho] = (neighborhoodMap[item.khuPho] || 0) + 1;
-  });
-
-  const hotspotData = Object.entries(neighborhoodMap)
-    .map(([khuPho, count]) => ({ khuPho, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5); // Top 5
-
-  // Drilldown data for selected category
-  const drilldownMap: Record<string, number> = {};
-  if (selectedCategory) {
-    feedbackItems.filter(item => item.danhMuc === selectedCategory).forEach(item => {
-      drilldownMap[item.khuPho] = (drilldownMap[item.khuPho] || 0) + 1;
+    const communityTotal = communityItems.length;
+    const communityNeighborhoodMap: Record<string, number> = {};
+    communityItems.forEach((item) => {
+      communityNeighborhoodMap[item.khuPho] = (communityNeighborhoodMap[item.khuPho] || 0) + 1;
     });
-  }
-  const drilldownData = Object.entries(drilldownMap)
-    .map(([khuPho, count]) => ({ khuPho, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10); // Show top 10
+    const communityByAp = Object.entries(communityNeighborhoodMap)
+      .map(([khuPho, count]) => ({ khuPho, count }))
+      .sort((a, b) => b.count - a.count);
+    const latestCommunityItems = communityItems.slice(0, 4);
 
-  // Pending items feed (bao gồm cả phản ánh, góp ý, chia sẻ mới tiếp nhận chờ xử lý)
-  const pendingAllItems = items.filter((x) => x.trangThai === 'Mới tiếp nhận');
-  const pendingAllCount = pendingAllItems.length;
-  const urgentPendingItems = pendingAllItems.slice(0, 4);
+    // Category statistics data for Pie Chart (chỉ 5 danh mục phản ánh, không gồm Chia sẻ cộng đồng ấp)
+    const categoryData = FEEDBACK_CATEGORIES.map((dm) => {
+      const count = feedbackItems.filter((x) => x.danhMuc === dm).length;
+      return {
+        name: dm,
+        value: count,
+        color: CATEGORY_COLORS[dm]
+      };
+    }).filter((x) => x.value > 0);
+
+    // Top Neighborhoods Hotspot data for Bar Chart (không tính Chia sẻ cộng đồng ấp)
+    const neighborhoodMap: Record<string, number> = {};
+    feedbackItems.forEach((item) => {
+      neighborhoodMap[item.khuPho] = (neighborhoodMap[item.khuPho] || 0) + 1;
+    });
+
+    const hotspotData = Object.entries(neighborhoodMap)
+      .map(([khuPho, count]) => ({ khuPho, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5); // Top 5
+
+    // Pending items feed (bao gồm cả phản ánh, góp ý, chia sẻ mới tiếp nhận chờ xử lý)
+    const pendingAllItems = items.filter((x) => x.trangThai === 'Mới tiếp nhận');
+    const pendingAllCount = pendingAllItems.length;
+    const urgentPendingItems = pendingAllItems.slice(0, 4);
     
-  // Completed items with images (chỉ tính phản ánh/sự cố đã xử lý)
-  const completedWithImages = feedbackItems
-    .filter((x) => x.trangThai === 'Đã hoàn thành' && ((x.hinhAnhXuLy && x.hinhAnhXuLy.length > 10) || (x.hinhAnh && x.hinhAnh.length > 10)))
-    .slice(0, 4);
+    // Completed items with images (chỉ tính phản ánh/sự cố đã xử lý)
+    const completedWithImages = feedbackItems
+      .filter((x) => x.trangThai === 'Đã hoàn thành' && ((x.hinhAnhXuLy && x.hinhAnhXuLy.length > 10) || (x.hinhAnh && x.hinhAnh.length > 10)))
+      .slice(0, 4);
+
+    return {
+      feedbackItems,
+      total,
+      newCount,
+      processCount,
+      doneCount,
+      resolutionRate,
+      communityTotal,
+      communityByAp,
+      latestCommunityItems,
+      categoryData,
+      hotspotData,
+      pendingAllCount,
+      urgentPendingItems,
+      completedWithImages,
+    };
+  }, [items]);
+
+  const drilldownData = useMemo(() => {
+    // Drilldown data for selected category
+    const drilldownMap: Record<string, number> = {};
+    if (selectedCategory) {
+      feedbackItems.filter(item => item.danhMuc === selectedCategory).forEach(item => {
+        drilldownMap[item.khuPho] = (drilldownMap[item.khuPho] || 0) + 1;
+      });
+    }
+    const data = Object.entries(drilldownMap)
+      .map(([khuPho, count]) => ({ khuPho, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10); // Show top 10
+    return data;
+  }, [feedbackItems, selectedCategory]);
 
   const maskName = (name: string) => {
     if (!name) return '***';
@@ -309,7 +351,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ items }) => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hotspotData} margin={{ top: 20, right: 20, left: -20, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="khuPho" tick={{ fontSize: 11 }} />
+                {/* Bỏ chữ "Ấp " và xoay nhãn để 5 tên ấp không chồng lên nhau trên màn hình điện thoại; tooltip vẫn hiện tên đầy đủ. */}
+                <XAxis
+                  dataKey="khuPho"
+                  interval={0}
+                  angle={-45}
+                  textAnchor="end"
+                  height={64}
+                  tick={{ fontSize: 10 }}
+                  tickFormatter={(name: string) => name.replace(/^Ấp\s+/, '')}
+                />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                 <Tooltip
                   formatter={(value: number) => [`${value} phản ánh`, 'Số lượng']}

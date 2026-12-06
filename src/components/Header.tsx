@@ -22,6 +22,8 @@ interface HeaderProps {
   isDarkMode: boolean;
   setIsDarkMode: (isDark: boolean) => void;
   isLoading: boolean;
+  /** Lần tải dữ liệu gần nhất bị lỗi (không kết nối được Apps Script). */
+  hasError: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -33,7 +35,8 @@ export const Header: React.FC<HeaderProps> = ({
   setThemeColor,
   isDarkMode,
   setIsDarkMode,
-  isLoading
+  isLoading,
+  hasError
 }) => {
   const isRed = themeColor === 'red';
   const headerBg = isRed 
@@ -76,11 +79,11 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-100 border border-emerald-400/20">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                <span>Tổng số sự việc: <strong>{totalCount}/8</strong></span>
+                <span>Tổng số sự việc: <strong>{totalCount}</strong></span>
               </div>
-              <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${isLoading ? 'bg-amber-500/20 text-amber-100 border-amber-400/20' : 'bg-emerald-500/20 text-emerald-100 border-emerald-400/20'}`}>
-                <div className={`w-2 h-2 rounded-full ${isLoading ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`}></div>
-                <span>{isLoading ? 'Đang kết nối...' : 'Đã kết nối'}</span>
+              <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${isLoading ? 'bg-amber-500/20 text-amber-100 border-amber-400/20' : hasError ? 'bg-rose-500/30 text-rose-100 border-rose-400/30' : 'bg-emerald-500/20 text-emerald-100 border-emerald-400/20'}`}>
+                <div className={`w-2 h-2 rounded-full ${isLoading ? 'bg-amber-400 animate-pulse' : hasError ? 'bg-rose-400' : 'bg-emerald-400'}`}></div>
+                <span>{isLoading ? 'Đang kết nối...' : hasError ? 'Mất kết nối' : 'Đã kết nối'}</span>
               </div>
             </div>
 

@@ -215,6 +215,8 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
                 Danh mục: <span className="font-semibold text-sky-700">{danhMuc}</span>. Vui lòng điền đầy đủ thông tin bên dưới (* bắt buộc)
               </p>
             </div>
+            {/* Nút điền dữ liệu mẫu chỉ dùng khi phát triển (npm run dev); bản build không có. */}
+            {import.meta.env.DEV && (
             <button
               type="button"
               onClick={handleQuickDemo}
@@ -222,6 +224,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
             >
               <span>⚡ Mẫu nhập thử</span>
             </button>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">

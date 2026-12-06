@@ -19,7 +19,8 @@ npm run lint      # = tsc --noEmit (dự án chỉ có kiểm tra kiểu này)
 ```
 
 - **Không có test** và không có ESLint/Prettier. Muốn kiểm tra thì dùng `npm run lint` và chạy thử bằng `npm run dev`.
-- `npm run lint` hiện **báo 1 lỗi có sẵn** ở `vite.config.ts` (`allowedHosts: true` bị suy ra thành `boolean`). Lỗi này không chặn `vite build`.
+- `npm run lint` phải sạch lỗi trước khi commit. Lưu ý `vite build` **không** kiểm tra kiểu, nên build thành công chưa có nghĩa là hết lỗi kiểu.
+- Nút "⚡ Mẫu nhập thử" trong form chỉ hiện ở `npm run dev` (`import.meta.env.DEV`); bản build không có.
 - Repo có cả `package-lock.json` lẫn `bun.lock`. Dùng npm.
 
 ## Kiến trúc

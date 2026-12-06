@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { PhanAnhItem, KHU_PHO_LIST, DANH_MUC_LIST, TrangThaiPhanAnh } from '../types';
 import { Search, Filter, Phone, MapPin, Calendar, CheckCircle2, Clock, AlertTriangle, Building, ExternalLink } from 'lucide-react';
 
@@ -13,7 +13,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
   const [selectedStatus, setSelectedStatus] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
 
-  const filteredItems = items.filter((item) => {
+  const filteredItems = useMemo(() => items.filter((item) => {
     const term = searchTerm.toLowerCase().trim();
     // Không tìm theo họ tên / SĐT: tra cứu công khai theo tên hay số điện thoại
     // sẽ cho người khác dò ra ai đã gửi phản ánh gì. Người dân tra cứu bằng mã phản ánh.
@@ -28,7 +28,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
     const matchesCat = !selectedCategory || item.danhMuc === selectedCategory;
 
     return matchesSearch && matchesKp && matchesSt && matchesCat;
-  });
+  }), [items, searchTerm, selectedKhuPho, selectedStatus, selectedCategory]);
 
   const getStatusBadge = (status: TrangThaiPhanAnh) => {
     switch (status) {

@@ -1,2 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:is(.dark, .dark *));
+
+/*
+ * iOS Safari tự phóng to trang khi chạm vào ô nhập có cỡ chữ < 16px.
+ * Trên màn hình hẹp, ép ô nhập về 16px. Quy tắc này nằm ngoài @layer nên thắng các class text-xs/text-sm của Tailwind.
+ */
+@media (max-width: 639.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

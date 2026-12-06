@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { PhanAnhItem, TrangThaiPhanAnh, DANH_MUC_LIST, KHU_PHO_LIST } from '../types';
 import { compressImageToDataUrl } from '../utils/image';
 import { ShieldCheck, Lock, RefreshCw, Edit3, Search, AlertCircle, CheckCircle2, Clock, Upload, LogOut, MapPin } from 'lucide-react';
@@ -12,12 +12,25 @@ interface AdminPanelProps {
   /** Gửi mật khẩu lên Apps Script để kiểm tra; ném Error nếu sai. */
   onLogin: (pin: string) => Promise<void>;
   onLogout: () => void;
-  onUpdateItem: (id: string, newStatus: TrangThaiPhanAnh, adminReply: string, canBoXuLy: string, hinhAnhXuLy: string) => void;
+  /** Lưu lên Apps Script; chỉ resolve khi server xác nhận đã lưu, ném Error nếu chưa lưu được. */
+  onUpdateItem: (id: string, newStatus: TrangThaiPhanAnh, adminReply: string, canBoXuLy: string, hinhAnhXuLy: string) => Promise<void>;
   onOpenImageModal: (url: string) => void;
 }
 
 // Chỉ hiển thị link http(s); chặn giá trị như "javascript:..." do người gửi tự điền.
 const safeHttpUrl = (url?: string) => (url && /^https?:\/\//i.test(url) ? url : '');
+
+const STATUS_BADGE: Record<TrangThaiPhanAnh, { label: string; className: string }> = {
+  'Mới tiếp nhận': { label: '🔴 Mới tiếp nhận', className: 'bg-rose-100 text-rose-700' },
+  'Đang xử lý': { label: '🟡 Đang xử lý', className: 'bg-amber-100 text-amber-800' },
+  'Đã hoàn thành': { label: '🟢 Đã hoàn thành', className: 'bg-emerald-100 text-emerald-800' },
+};
+
+const StatusBadge: React.FC<{ status: TrangThaiPhanAnh }> = ({ status }) => {
+  const badge = STATUS_BADGE[status];
+  if (!badge) return null;
+  return <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${badge.className}`}>{badge.label}</span>;
+};
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, notice, onLogin, onLogout, onUpdateItem, onOpenImageModal }) => {
   const [pin, setPin] = useState('');
@@ -36,6 +49,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
   const [editCanBo, setEditCanBo] = useState('');
   const [editHinhAnhXuLy, setEditHinhAnhXuLy] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +73,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
     setEditReply(item.phanHoiAdmin || '');
     setEditCanBo(item.canBoXuLy || '');
     setEditHinhAnhXuLy(item.hinhAnhXuLy || '');
+    setSaveError(null);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,13 +93,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
     }
   };
 
-  const handleSaveEdit = () => {
+  // Chờ server xác nhận rồi mới đóng modal; nếu lỗi thì giữ modal mở kèm thông báo để cán bộ lưu lại.
+  const handleSaveEdit = async () => {
     if (!editingItem) return;
-    onUpdateItem(editingItem.id, editStatus, editReply.trim(), editCanBo, editHinhAnhXuLy);
-    setEditingItem(null);
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await onUpdateItem(editingItem.id, editStatus, editReply.trim(), editCanBo, editHinhAnhXuLy);
+      setEditingItem(null);
+    } catch (error) {
+      console.error(error);
+      setSaveError(error instanceof Error ? error.message : 'Chưa lưu được. Vui lòng thử lại.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const filteredItems = items.filter((item) => {
+  const filteredItems = useMemo(() => items.filter((item) => {
     const kw = searchFilter.toLowerCase().trim();
     const matchKw =
       !kw ||
@@ -98,7 +124,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
     const matchDm = !danhMucFilter || item.danhMuc === danhMucFilter;
 
     return matchKw && matchSt && matchKp && matchDm;
-  });
+  }), [items, searchFilter, statusFilter, khuPhoFilter, danhMucFilter]);
 
   if (!isAuthenticated) {
     return (
@@ -226,8 +252,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
         </div>
       </div>
 
-      {/* Admin Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+      {/* Điện thoại (< md): hiển thị dạng thẻ thay cho bảng 8 cột phải vuốt ngang */}
+      <div className="md:hidden space-y-3">
+        {filteredItems.length === 0 ? (
+          <p className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-center py-8 text-sm text-slate-400">
+            Không có phản ánh nào phù hợp.
+          </p>
+        ) : (
+          filteredItems.map((item, index) => (
+            <div
+              key={`card-${item.id}-${index}`}
+              className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 space-y-3 text-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-bold text-sky-800 dark:text-sky-300 break-all">{item.id}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{item.thoiGian}</p>
+                </div>
+                <StatusBadge status={item.trangThai} />
+              </div>
+
+              <div className="text-xs text-slate-700 dark:text-slate-300 space-y-0.5">
+                <p><strong>{item.nguoiGui}</strong> · <a href={`tel:${item.soDienThoai}`} className="font-mono text-sky-700 dark:text-sky-400">{item.soDienThoai}</a></p>
+                <p>📍 {item.khuPho} · 🏷️ {item.danhMuc}</p>
+              </div>
+
+              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3">{item.noiDung}</p>
+
+              {(item.hinhAnh || safeHttpUrl(item.viTri)) && (
+                <div className="flex flex-wrap gap-3 text-xs">
+                  {item.hinhAnh && (
+                    <button type="button" onClick={() => onOpenImageModal(item.hinhAnh)} className="text-sky-600 font-medium">
+                      📷 Xem ảnh
+                    </button>
+                  )}
+                  {safeHttpUrl(item.viTri) && (
+                    <a href={safeHttpUrl(item.viTri)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                      <MapPin className="w-3.5 h-3.5" /> Xem vị trí
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {item.phanHoiAdmin && (
+                <div className="bg-sky-50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900 rounded-lg p-2.5 text-xs text-slate-700 dark:text-slate-300">
+                  <p className="line-clamp-3">{item.phanHoiAdmin}</p>
+                  {item.canBoXuLy && <p className="text-sky-700 font-semibold mt-1">👤 {item.canBoXuLy}</p>}
+                </div>
+              )}
+
+              <button
+                onClick={() => handleOpenEdit(item)}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl text-sm transition"
+              >
+                <Edit3 className="w-4 h-4" /> Xử lý
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Máy tính / máy tính bảng (≥ md): bảng */}
+      <div className="hidden md:block bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300 border-collapse">
             <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-500 uppercase font-semibold border-b border-slate-200 dark:border-slate-700">
@@ -289,21 +375,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
                       )}
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
-                      {item.trangThai === 'Mới tiếp nhận' && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">
-                          🔴 Mới tiếp nhận
-                        </span>
-                      )}
-                      {item.trangThai === 'Đang xử lý' && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-                          🟡 Đang xử lý
-                        </span>
-                      )}
-                      {item.trangThai === 'Đã hoàn thành' && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                          🟢 Đã hoàn thành
-                        </span>
-                      )}
+                      <StatusBadge status={item.trangThai} />
                     </td>
                     <td className="p-3.5 max-w-xs">
                       {item.phanHoiAdmin ? (
@@ -346,7 +418,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
               </div>
               <button
                 onClick={() => setEditingItem(null)}
-                className="text-slate-400 hover:text-slate-600 dark:text-slate-400 text-xl font-bold"
+                disabled={isSaving}
+                aria-label="Đóng"
+                className="text-slate-400 hover:text-slate-600 dark:text-slate-400 text-2xl font-bold px-2 -mr-2"
               >
                 &times;
               </button>
@@ -454,11 +528,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
               )}
             </div>
 
+            {saveError && (
+              <div role="alert" className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>Chưa lưu được. {saveError}</span>
+              </div>
+            )}
+
             {/* Actions */}
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
+                disabled={isSaving}
                 className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 rounded-xl transition"
               >
                 Hủy bỏ
@@ -466,10 +548,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
               <button
                 type="button"
                 onClick={handleSaveEdit}
-                disabled={isUploading}
-                className="px-5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition shadow-md"
+                disabled={isUploading || isSaving}
+                className="px-5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition shadow-md disabled:opacity-60"
               >
-                Lưu Cập Nhật Về Sheet
+                {isSaving ? 'Đang lưu...' : saveError ? 'Lưu lại' : 'Lưu Cập Nhật Về Sheet'}
               </button>
             </div>
           </div>

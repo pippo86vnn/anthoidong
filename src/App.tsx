@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TabType, PhanAnhItem, TrangThaiPhanAnh } from './types';
 import { INITIAL_PHAN_ANH_DATA } from './data/initialData';
 import { Header } from './components/Header';
@@ -63,6 +63,9 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
   const [adminToken, setAdminToken] = useState<string | null>(() => sessionStorage.getItem(ADMIN_TOKEN_KEY));
   const [adminNotice, setAdminNotice] = useState<string | null>(null);
+  // Đánh số mỗi lần tải dữ liệu; chỉ lần mới nhất được ghi vào state. Apps Script khởi động chậm,
+  // nên nếu cán bộ đăng nhập khi bản công khai còn đang tải, phản hồi cũ về sau không được đè dữ liệu cán bộ.
+  const latestFetchId = useRef(0);
 
   const saveAdminToken = (token: string | null) => {
     if (token) sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
@@ -72,11 +75,14 @@ export default function App() {
 
   // Có token: tải dữ liệu đầy đủ cho cán bộ (getAdmin). Không có: chỉ tải bản công khai đã che (getAll).
   const fetchItems = async (token: string | null = adminToken) => {
+    const fetchId = ++latestFetchId.current;
+    const isStale = () => fetchId !== latestFetchId.current;
     setIsLoading(true);
     setFetchError(null);
     try {
       if (token) {
         const result = await postToGas({ action: 'getAdmin', token });
+        if (isStale()) return;
         if (result.success && Array.isArray(result.items)) {
           setItems(result.items);
           return;
@@ -89,16 +95,18 @@ export default function App() {
         }
       }
       const data = await postToGas<PhanAnhItem[] | GasResult>({ action: 'getAll' });
+      if (isStale()) return;
       if (Array.isArray(data)) {
         setItems(data);
       } else {
         setFetchError('Máy chủ trả về dữ liệu không đúng định dạng.');
       }
     } catch (error) {
+      if (isStale()) return;
       console.error('Error fetching data:', error);
       setFetchError('Lỗi kết nối máy chủ Google Apps Script. Script có thể đang thiếu hàm doPost() để xử lý API, hoặc chưa được cấp quyền truy cập công khai.');
     } finally {
-      setIsLoading(false);
+      if (!isStale()) setIsLoading(false);
     }
   };
 
@@ -140,55 +148,50 @@ export default function App() {
     return savedItem.id;
   };
 
-  const handleUpdateItem = async (id: string, newStatus: TrangThaiPhanAnh, adminReply: string, canBoXuLy: string = '', hinhAnhXuLy: string = '') => {
+  /**
+   * Cán bộ cập nhật một phản ánh. Chỉ cập nhật màn hình sau khi Apps Script xác nhận đã lưu;
+   * ném Error (thông báo tiếng Việt) nếu chưa lưu được, để AdminPanel giữ modal mở và báo lỗi.
+   */
+  const handleUpdateItem = async (id: string, newStatus: TrangThaiPhanAnh, adminReply: string, canBoXuLy: string = '', hinhAnhXuLy: string = ''): Promise<void> => {
+    const result = await postToGas({
+      action: 'updateAdmin',
+      token: adminToken,
+      id,
+      trangThai: newStatus,
+      phanHoiAdmin: adminReply,
+      canBoXuLy,
+      hinhAnhXuLy,
+    });
+
+    if (result.authError) {
+      saveAdminToken(null);
+      setAdminNotice('Phiên đăng nhập đã hết hạn, thay đổi vừa rồi CHƯA được lưu. Vui lòng đăng nhập lại và cập nhật lại.');
+      fetchItems(null);
+      throw new Error('Phiên đăng nhập đã hết hạn.');
+    }
+    if (!result.success) {
+      console.error('Failed to update:', result.message);
+      throw new Error(result.message ? `Máy chủ báo: ${result.message}` : 'Máy chủ chưa lưu được. Vui lòng thử lại.');
+    }
+
     const now = new Date();
     const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const fullTimestamp = `${dateStr} ${timeStr}`;
-
-    // Optimistic UI update
     setItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          return {
-            ...item,
-            trangThai: newStatus,
-            phanHoiAdmin: adminReply,
-            ngayCapNhat: fullTimestamp,
-            canBoXuLy: canBoXuLy,
-            hinhAnhXuLy: hinhAnhXuLy,
-          };
-        }
-        return item;
-      })
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              trangThai: newStatus,
+              phanHoiAdmin: adminReply,
+              ngayCapNhat: `${dateStr} ${timeStr}`,
+              canBoXuLy,
+              // Server đã đưa ảnh lên Drive: dùng link Drive thay cho data URL base64.
+              hinhAnhXuLy: result.hinhAnhXuLy ?? hinhAnhXuLy,
+            }
+          : item
+      )
     );
-
-    try {
-      const result = await postToGas({
-        action: 'updateAdmin',
-        token: adminToken,
-        id,
-        trangThai: newStatus,
-        phanHoiAdmin: adminReply,
-        canBoXuLy,
-        hinhAnhXuLy,
-      });
-      if (result.authError) {
-        saveAdminToken(null);
-        setAdminNotice('Phiên đăng nhập đã hết hạn, thay đổi vừa rồi CHƯA được lưu. Vui lòng đăng nhập lại và cập nhật lại.');
-        fetchItems(null);
-      } else if (!result.success) {
-        console.error('Failed to update:', result.message);
-        // Refresh to revert optimistic update if needed
-        fetchItems();
-      } else if (result.hinhAnhXuLy !== undefined) {
-        // Server đã đưa ảnh lên Drive: thay data URL base64 bằng link Drive.
-        setItems((prev) => prev.map((item) => (item.id === id ? { ...item, hinhAnhXuLy: result.hinhAnhXuLy } : item)));
-      }
-    } catch (error) {
-      console.error('Error updating data:', error);
-      fetchItems();
-    }
   };
 
   const handleResetData = () => {
@@ -211,6 +214,7 @@ export default function App() {
         isDarkMode={isDarkMode}
         setIsDarkMode={setIsDarkMode}
         isLoading={isLoading}
+        hasError={!!fetchError}
       />
 
       {/* Main Content Area */}
