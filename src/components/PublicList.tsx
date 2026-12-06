@@ -15,11 +15,11 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
 
   const filteredItems = items.filter((item) => {
     const term = searchTerm.toLowerCase().trim();
+    // Không tìm theo họ tên / SĐT: tra cứu công khai theo tên hay số điện thoại
+    // sẽ cho người khác dò ra ai đã gửi phản ánh gì. Người dân tra cứu bằng mã phản ánh.
     const matchesSearch =
       !term ||
       item.id.toLowerCase().includes(term) ||
-      item.nguoiGui.toLowerCase().includes(term) ||
-      item.soDienThoai.toLowerCase().includes(term) ||
       item.noiDung.toLowerCase().includes(term) ||
       item.khuPho.toLowerCase().includes(term);
 
@@ -55,6 +55,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
 
   const maskName = (name: string) => {
     if (!name) return '***';
+    if (name.includes('*')) return name; // dữ liệu công khai đã được Apps Script che sẵn
     return name.trim().split(' ').map(p => '*'.repeat(p.length)).join(' ');
   };
 
@@ -85,7 +86,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm SĐT, Tên, Mã ID..."
+                placeholder="Tìm theo Mã phản ánh, nội dung..."
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl focus:bg-white dark:bg-slate-800 focus:ring-2 focus:ring-sky-500 transition"
               />
             </div>

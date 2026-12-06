@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { DANH_MUC_LIST, KHU_PHO_LIST, DanhMucPhanAnh, PhanAnhItem } from '../types';
+import { compressImageToDataUrl } from '../utils/image';
 import { Send, Image as ImageIcon, Sparkles, CheckCircle2, AlertCircle, Building2, ShieldAlert, HeartHandshake, FileText, Users, HelpCircle, ArrowLeft, MapPin, Upload } from 'lucide-react';
 
 interface CitizenFormProps {
-  onSubmit: (newItem: PhanAnhItem) => Promise<string | undefined>;
+  onSubmit: (newItem: PhanAnhItem) => Promise<string>;
   onSuccessNavigate: () => void;
 }
 
@@ -29,6 +30,8 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -52,22 +55,22 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
     );
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64String = event.target?.result as string;
-      setHinhAnh(base64String);
+    setImageError(null);
+    try {
+      setHinhAnh(await compressImageToDataUrl(file));
+    } catch (error) {
+      console.error(error);
+      setImageError(error instanceof Error ? error.message : 'Lỗi khi xử lý ảnh.');
+    } finally {
       setIsUploading(false);
-    };
-    reader.onerror = () => {
-      alert('Lỗi khi đọc file ảnh.');
-      setIsUploading(false);
-    };
-    reader.readAsDataURL(file);
+      input.value = ''; // cho phép chọn lại cùng một ảnh
+    }
   };
 
   const handleQuickDemo = () => {
@@ -77,7 +80,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
     setDanhMuc('Kinh tế, Hạ tầng và Đô thị');
     setNoiDung('Nắp hố ga thoát nước trước nhà số 245 Cao Văn Lầu bị bể vỡ bê tông, miệng hố ga hở rộng rất nguy hiểm cho trẻ em và xe máy qua lại.');
     setHinhAnh('');
-    setViTri('10.7469, 106.7441');
+    setViTri('https://www.google.com/maps?q=10.7469,106.7441');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,6 +88,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
     if (!nguoiGui.trim() || !soDienThoai.trim() || !noiDung.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -97,8 +101,6 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
     const randomNum = Math.floor(100 + Math.random() * 900);
     const fallbackId = `PA${dateCode}-${randomNum}`;
 
-    const finalNoiDung = viTri ? `${noiDung}\n\n📍 Vị trí định vị: ${viTri}` : noiDung;
-
     const newItem: PhanAnhItem = {
       id: fallbackId,
       thoiGian: fullTimestamp,
@@ -106,19 +108,23 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
       soDienThoai: soDienThoai.trim(),
       khuPho,
       danhMuc: danhMuc as DanhMucPhanAnh,
-      noiDung: finalNoiDung.trim(),
+      noiDung: noiDung.trim(),
       hinhAnh: hinhAnh.trim(),
       trangThai: 'Mới tiếp nhận',
       phanHoiAdmin: '',
-      ngayCapNhat: fullTimestamp
+      ngayCapNhat: fullTimestamp,
+      // Vị trí là dữ liệu cá nhân: gửi ở trường riêng (cột ViTri), chỉ cán bộ xem được, không nối vào nội dung công khai.
+      viTri,
     };
 
     try {
       const realId = await onSubmit(newItem);
-      setSubmittedId(realId || fallbackId);
+      setSubmittedId(realId);
     } catch (error) {
+      // Không chuyển sang màn hình thành công; giữ nguyên dữ liệu đã nhập để người dân gửi lại.
       console.error(error);
-      setSubmittedId(fallbackId);
+      const reason = error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định.';
+      setSubmitError(`Chưa gửi được phản ánh. ${reason} Thông tin bạn đã nhập vẫn được giữ nguyên.`);
     } finally {
       setIsSubmitting(false);
     }
@@ -131,7 +137,10 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
     setDanhMuc('');
     setNoiDung('');
     setHinhAnh('');
+    setViTri('');
     setSubmittedId(null);
+    setSubmitError(null);
+    setImageError(null);
   };
 
   return (
@@ -148,7 +157,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
             </p>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-            Ủy ban MTTQ Việt Nam Xã An Thới Đông đã ghi nhận thông tin. Bạn có thể tra cứu tiến độ xử lý bất kỳ lúc nào bằng Số điện thoại hoặc Mã ID.
+            Ủy ban MTTQ Việt Nam Xã An Thới Đông đã ghi nhận thông tin. Vui lòng ghi lại mã phản ánh ở trên: bạn tra cứu tiến độ xử lý bằng mã này ở mục "Tra Cứu".
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
@@ -312,7 +321,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
                 <label className={`cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition ${isUploading ? 'opacity-50' : ''}`}>
                   <Upload className="w-4 h-4 text-slate-500" />
                   <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                    {isUploading ? 'Đang xử lý...' : 'Chọn ảnh từ thiết bị'}
+                    {isUploading ? 'Đang nén ảnh...' : 'Chọn ảnh từ thiết bị'}
                   </span>
                   <input
                     type="file"
@@ -323,6 +332,12 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
                   />
                 </label>
               </div>
+
+              {imageError && (
+                <p role="alert" className="text-xs text-rose-600 font-medium flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {imageError}
+                </p>
+              )}
 
               {/* Image Preview if provided */}
               {hinhAnh && (
@@ -344,10 +359,16 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
             </div>
 
             {/* Submit Button */}
-            <div className="pt-2">
+            <div className="pt-2 space-y-3">
+              {submitError && (
+                <div role="alert" className="flex items-start gap-2 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm">
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
+                </div>
+              )}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isUploading}
                 className="w-full bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm disabled:opacity-60"
               >
                 {isSubmitting ? (
@@ -358,7 +379,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Gửi Góp ý, Phản ánh</span>
+                    <span>{submitError ? 'Gửi lại' : 'Gửi Góp ý, Phản ánh'}</span>
                   </>
                 )}
               </button>

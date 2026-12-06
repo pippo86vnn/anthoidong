@@ -1,17 +1,28 @@
 import React, { useState } from 'react';
 import { PhanAnhItem, TrangThaiPhanAnh, DANH_MUC_LIST, KHU_PHO_LIST } from '../types';
-import { ShieldCheck, Lock, RefreshCw, Edit3, Search, AlertCircle, CheckCircle2, Clock, Upload } from 'lucide-react';
+import { compressImageToDataUrl } from '../utils/image';
+import { ShieldCheck, Lock, RefreshCw, Edit3, Search, AlertCircle, CheckCircle2, Clock, Upload, LogOut, MapPin } from 'lucide-react';
 
 interface AdminPanelProps {
   items: PhanAnhItem[];
+  /** Đã có token đăng nhập do Apps Script cấp. */
+  isAuthenticated: boolean;
+  /** Thông báo hiển thị ở màn hình đăng nhập (ví dụ: phiên hết hạn). */
+  notice: string | null;
+  /** Gửi mật khẩu lên Apps Script để kiểm tra; ném Error nếu sai. */
+  onLogin: (pin: string) => Promise<void>;
+  onLogout: () => void;
   onUpdateItem: (id: string, newStatus: TrangThaiPhanAnh, adminReply: string, canBoXuLy: string, hinhAnhXuLy: string) => void;
   onOpenImageModal: (url: string) => void;
 }
 
-export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onOpenImageModal }) => {
+// Chỉ hiển thị link http(s); chặn giá trị như "javascript:..." do người gửi tự điền.
+const safeHttpUrl = (url?: string) => (url && /^https?:\/\//i.test(url) ? url : '');
+
+export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, notice, onLogin, onLogout, onUpdateItem, onOpenImageModal }) => {
   const [pin, setPin] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [pinError, setPinError] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -26,13 +37,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
   const [editHinhAnhXuLy, setEditHinhAnhXuLy] = useState('');
   const [isUploading, setIsUploading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === '123456' || pin === 'admin' || pin === 'tanthuan') {
-      setIsAuthenticated(true);
-      setPinError(false);
-    } else {
-      setPinError(true);
+    if (!pin) return;
+    setIsLoggingIn(true);
+    setPinError(null);
+    try {
+      await onLogin(pin);
+      setPin('');
+    } catch (error) {
+      setPinError(error instanceof Error ? error.message : 'Đăng nhập không thành công.');
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -44,22 +60,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
     setEditHinhAnhXuLy(item.hinhAnhXuLy || '');
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64String = event.target?.result as string;
-      setEditHinhAnhXuLy(base64String);
+    try {
+      setEditHinhAnhXuLy(await compressImageToDataUrl(file));
+    } catch (error) {
+      console.error(error);
+      alert(error instanceof Error ? error.message : 'Lỗi khi xử lý ảnh.');
+    } finally {
       setIsUploading(false);
-    };
-    reader.onerror = () => {
-      alert('Lỗi khi đọc file ảnh.');
-      setIsUploading(false);
-    };
-    reader.readAsDataURL(file);
+      input.value = ''; // cho phép chọn lại cùng một ảnh
+    }
   };
 
   const handleSaveEdit = () => {
@@ -98,31 +113,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
           </p>
         </div>
 
+        {notice && (
+          <p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+            {notice}
+          </p>
+        )}
+
         <form onSubmit={handleLogin} className="space-y-4 pt-2">
           <div>
             <input
               type="password"
+              autoComplete="current-password"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value);
-                setPinError(false);
+                setPinError(null);
               }}
-              placeholder="Nhập mã PIN"
+              placeholder="Nhập mật khẩu"
               className={`w-full text-center text-lg font-mono tracking-widest py-3 px-4 bg-slate-50 dark:bg-slate-900 border rounded-xl focus:bg-white dark:bg-slate-800 focus:ring-2 ${pinError ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600 focus:ring-amber-500'
                 }`}
             />
             {pinError && (
-              <p className="text-xs text-rose-600 font-medium mt-1.5 flex items-center justify-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" /> Mã PIN không hợp lệ!
+              <p role="alert" className="text-xs text-rose-600 font-medium mt-1.5 flex items-center justify-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {pinError}
               </p>
             )}
           </div>
 
           <button
             type="submit"
-            className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl transition shadow-md hover:shadow-lg text-sm"
+            disabled={isLoggingIn || !pin}
+            className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl transition shadow-md hover:shadow-lg text-sm disabled:opacity-60"
           >
-            Đăng Nhập Quản Trị
+            {isLoggingIn ? 'Đang kiểm tra...' : 'Đăng Nhập Quản Trị'}
           </button>
         </form>
       </div>
@@ -142,6 +165,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
               <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
                 CÁN BỘ XÃ AN THỚI ĐÔNG
               </span>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-rose-600 px-2 py-0.5 rounded-lg hover:bg-rose-50 transition"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Đăng xuất
+              </button>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               Đã đồng bộ Google Sheet tab <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded text-slate-700 dark:text-slate-300">DuLieuPhanAnh</code>
@@ -247,6 +277,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
                           📷 Xem ảnh đính kèm
                         </button>
                       )}
+                      {safeHttpUrl(item.viTri) && (
+                        <a
+                          href={safeHttpUrl(item.viTri)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-emerald-700 hover:underline mt-1 inline-flex items-center gap-1"
+                        >
+                          <MapPin className="w-3 h-3" /> Xem vị trí
+                        </a>
+                      )}
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
                       {item.trangThai === 'Mới tiếp nhận' && (
@@ -295,8 +335,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
 
       {/* EDIT MODAL FOR OFFICIALS */}
       {editingItem && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+        // max-h + overflow-y-auto: trên điện thoại (nhất là khi bàn phím mở) modal cao hơn màn hình,
+        // phải cuộn được thì mới bấm tới nút "Lưu".
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
               <div>
                 <h3 className="font-bold text-slate-900 dark:text-white text-base">Cập nhật phản ánh hạ tầng</h3>
@@ -315,6 +357,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
               <div><strong>Người gửi:</strong> {editingItem.nguoiGui} ({editingItem.soDienThoai}) - {editingItem.khuPho}</div>
               <div><strong>Danh mục:</strong> {editingItem.danhMuc}</div>
               <div className="text-slate-600 dark:text-slate-400 italic">"{editingItem.noiDung}"</div>
+              {safeHttpUrl(editingItem.viTri) && (
+                <a
+                  href={safeHttpUrl(editingItem.viTri)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-emerald-700 font-medium hover:underline"
+                >
+                  <MapPin className="w-3.5 h-3.5" /> Xem vị trí người gửi trên bản đồ
+                </a>
+              )}
             </div>
 
             {/* Select Status */}
@@ -414,6 +466,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, onUpdateItem, onO
               <button
                 type="button"
                 onClick={handleSaveEdit}
+                disabled={isUploading}
                 className="px-5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition shadow-md"
               >
                 Lưu Cập Nhật Về Sheet

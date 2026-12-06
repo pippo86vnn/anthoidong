@@ -135,6 +135,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ items }) => {
 
   const maskName = (name: string) => {
     if (!name) return '***';
+    if (name.includes('*')) return name; // dữ liệu công khai đã được Apps Script che sẵn
     return name.trim().split(' ').map(p => '*'.repeat(p.length)).join(' ');
   };
 

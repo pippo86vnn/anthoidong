@@ -13,6 +13,46 @@ const LOCAL_STORAGE_KEY = 'phan_anh_tan_thuan_items_v1';
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwfwGys0ShHpGCokomefdPTWIwIQOy2vR4sOFeIDSIh-hD5zHggnUpBJ2KASi8MuShi/exec';
 
+// Token đăng nhập cán bộ do Apps Script cấp (action "login"), hết hạn sau 6 giờ.
+// Lưu trong sessionStorage: đóng tab là phải đăng nhập lại.
+const ADMIN_TOKEN_KEY = 'mttq_admin_token';
+
+interface GasResult {
+  success?: boolean;
+  authError?: boolean;
+  message?: string;
+  id?: string;
+  token?: string;
+  items?: PhanAnhItem[];
+  hinhAnhXuLy?: string;
+}
+
+/** Gọi Apps Script. Ném Error (thông báo tiếng Việt) khi lỗi mạng, lỗi HTTP hoặc phản hồi không phải JSON. */
+async function postToGas<T = GasResult>(payload: object): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(GAS_URL, {
+      method: 'POST',
+      // text/plain để tránh CORS preflight (Apps Script không trả lời được OPTIONS).
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+  } catch (error) {
+    console.error('Network error calling Apps Script:', error);
+    throw new Error('Không kết nối được máy chủ. Vui lòng kiểm tra mạng (wifi/4G) rồi thử lại.');
+  }
+  if (!response.ok) {
+    console.error('Apps Script HTTP status', response.status);
+    throw new Error(`Máy chủ đang gặp sự cố (mã ${response.status}). Vui lòng thử lại sau ít phút.`);
+  }
+  try {
+    return await response.json();
+  } catch (error) {
+    console.error('Apps Script returned non-JSON response:', error);
+    throw new Error('Máy chủ phản hồi không hợp lệ. Vui lòng thử lại sau ít phút.');
+  }
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [items, setItems] = useState<PhanAnhItem[]>([]);
@@ -21,23 +61,40 @@ export default function App() {
   const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
   const [themeColor, setThemeColor] = useState<'blue' | 'red'>('blue');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const [adminToken, setAdminToken] = useState<string | null>(() => sessionStorage.getItem(ADMIN_TOKEN_KEY));
+  const [adminNotice, setAdminNotice] = useState<string | null>(null);
 
-  const fetchItems = async () => {
+  const saveAdminToken = (token: string | null) => {
+    if (token) sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    setAdminToken(token);
+  };
+
+  // Có token: tải dữ liệu đầy đủ cho cán bộ (getAdmin). Không có: chỉ tải bản công khai đã che (getAll).
+  const fetchItems = async (token: string | null = adminToken) => {
     setIsLoading(true);
     setFetchError(null);
     try {
-      const response = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'getAll' }),
-      });
-      const data = await response.json();
+      if (token) {
+        const result = await postToGas({ action: 'getAdmin', token });
+        if (result.success && Array.isArray(result.items)) {
+          setItems(result.items);
+          return;
+        }
+        if (result.authError) {
+          saveAdminToken(null);
+          setAdminNotice(result.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        } else {
+          console.error('getAdmin failed:', result.message);
+        }
+      }
+      const data = await postToGas<PhanAnhItem[] | GasResult>({ action: 'getAll' });
       if (Array.isArray(data)) {
         setItems(data);
       } else {
-        setFetchError('Invalid data format received from server.');
+        setFetchError('Máy chủ trả về dữ liệu không đúng định dạng.');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error fetching data:', error);
       setFetchError('Lỗi kết nối máy chủ Google Apps Script. Script có thể đang thiếu hàm doPost() để xử lý API, hoặc chưa được cấp quyền truy cập công khai.');
     } finally {
@@ -49,25 +106,38 @@ export default function App() {
     fetchItems();
   }, []);
 
-  const handleCreateItem = async (newItem: PhanAnhItem): Promise<string | undefined> => {
-    try {
-      const response = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'create', data: newItem }),
-      });
-      const result = await response.json();
-      if (result.success) {
-        newItem.id = result.id || newItem.id;
-        setItems((prev) => [newItem, ...prev]);
-        return newItem.id;
-      } else {
-        console.error('Failed to create:', result.message);
-      }
-    } catch (error) {
-      console.error('Error creating data:', error);
+  /** Đăng nhập cán bộ: PIN được kiểm tra ở Apps Script. Ném Error nếu sai hoặc lỗi mạng. */
+  const handleAdminLogin = async (pin: string) => {
+    const result = await postToGas({ action: 'login', pin });
+    if (!result.success || !result.token) {
+      throw new Error(result.message || 'Đăng nhập không thành công.');
     }
-    return undefined;
+    setAdminNotice(null);
+    saveAdminToken(result.token);
+    await fetchItems(result.token);
+  };
+
+  const handleAdminLogout = () => {
+    if (adminToken) postToGas({ action: 'logout', token: adminToken }).catch(() => {});
+    saveAdminToken(null);
+    fetchItems(null); // bỏ dữ liệu đầy đủ khỏi bộ nhớ, tải lại bản công khai
+  };
+
+  // Trả về mã phản ánh do server xác nhận. Ném lỗi nếu chưa lưu được,
+  // để form không báo "thành công" với một mã không tồn tại trên Sheet.
+  const handleCreateItem = async (newItem: PhanAnhItem): Promise<string> => {
+    const result = await postToGas({ action: 'create', data: newItem });
+    if (!result.success) {
+      console.error('Failed to create:', result.message);
+      throw new Error('Máy chủ chưa lưu được phản ánh. Vui lòng thử lại sau ít phút.');
+    }
+
+    // Danh sách trên màn hình chỉ giữ bản đã che (như dữ liệu công khai), trừ khi đang đăng nhập cán bộ.
+    const savedItem: PhanAnhItem = adminToken
+      ? { ...newItem, id: result.id || newItem.id }
+      : { ...newItem, id: result.id || newItem.id, soDienThoai: '', viTri: '' };
+    setItems((prev) => [savedItem, ...prev]);
+    return savedItem.id;
   };
 
   const handleUpdateItem = async (id: string, newStatus: TrangThaiPhanAnh, adminReply: string, canBoXuLy: string = '', hinhAnhXuLy: string = '') => {
@@ -94,16 +164,26 @@ export default function App() {
     );
 
     try {
-      const response = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'updateAdmin', id: id, trangThai: newStatus, phanHoiAdmin: adminReply, canBoXuLy: canBoXuLy, hinhAnhXuLy: hinhAnhXuLy }),
+      const result = await postToGas({
+        action: 'updateAdmin',
+        token: adminToken,
+        id,
+        trangThai: newStatus,
+        phanHoiAdmin: adminReply,
+        canBoXuLy,
+        hinhAnhXuLy,
       });
-      const result = await response.json();
-      if (!result.success) {
+      if (result.authError) {
+        saveAdminToken(null);
+        setAdminNotice('Phiên đăng nhập đã hết hạn, thay đổi vừa rồi CHƯA được lưu. Vui lòng đăng nhập lại và cập nhật lại.');
+        fetchItems(null);
+      } else if (!result.success) {
         console.error('Failed to update:', result.message);
         // Refresh to revert optimistic update if needed
         fetchItems();
+      } else if (result.hinhAnhXuLy !== undefined) {
+        // Server đã đưa ảnh lên Drive: thay data URL base64 bằng link Drive.
+        setItems((prev) => prev.map((item) => (item.id === id ? { ...item, hinhAnhXuLy: result.hinhAnhXuLy } : item)));
       }
     } catch (error) {
       console.error('Error updating data:', error);
@@ -162,6 +242,10 @@ export default function App() {
         {activeTab === 'admin_manage' && (
           <AdminPanel
             items={items}
+            isAuthenticated={!!adminToken}
+            notice={adminNotice}
+            onLogin={handleAdminLogin}
+            onLogout={handleAdminLogout}
             onUpdateItem={handleUpdateItem}
             onOpenImageModal={(url) => setSelectedImageUrl(url)}
           />

@@ -22,6 +22,7 @@ export interface PhanAnhItem {
   ngayCapNhat: string;    // Cột K: NgayCapNhat
   canBoXuLy?: string;     // Cán bộ xử lý (Lê Võ Đăng Khoa, Ngô Hoàng Quý)
   hinhAnhXuLy?: string;   // Hình ảnh cán bộ đã xử lý
+  viTri?: string;         // Cột N: link Google Maps vị trí người gửi. Chỉ có trong dữ liệu cán bộ (getAdmin), không bao giờ trả về công khai.
 }
 
 export const DANH_MUC_LIST: DanhMucPhanAnh[] = [
