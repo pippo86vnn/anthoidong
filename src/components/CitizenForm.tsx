@@ -157,7 +157,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
             </p>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-            Ủy ban MTTQ Việt Nam Xã An Thới Đông đã ghi nhận thông tin. Vui lòng ghi lại mã phản ánh ở trên: bạn tra cứu tiến độ xử lý bằng mã này ở mục "Phản hồi từ MTTQ Xã".
+            Ủy ban MTTQ Việt Nam Xã An Thới Đông đã ghi nhận thông tin. Vui lòng ghi lại mã phản ánh ở trên: bạn tra cứu tiến độ xử lý bằng mã này ở mục "Tra Cứu".
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button

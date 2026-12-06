@@ -123,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({
           <nav className="flex space-x-1 sm:space-x-4 overflow-x-auto py-1 no-scrollbar text-xs sm:text-sm">
             <button
               onClick={() => setActiveTab('dashboard')}
-              className={`flex flex-1 sm:flex-none flex-col sm:flex-row items-center justify-center sm:justify-start text-center gap-1 sm:gap-2 py-2 sm:py-3 px-1 sm:px-4 font-semibold border-b-2 transition sm:whitespace-nowrap ${
+              className={`flex items-center gap-2 py-3 px-3 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
                 activeTab === 'dashboard'
                   ? (isRed ? 'border-red-600 text-red-600 bg-red-50/60' : 'border-emerald-600 text-emerald-600 bg-emerald-50/60') + (isDarkMode ? ' !bg-slate-800' : '') + ' rounded-t-lg'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-200' + (isDarkMode ? ' hover:text-slate-200' : '')
@@ -135,7 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setActiveTab('citizen_submit')}
-              className={`flex flex-1 sm:flex-none flex-col sm:flex-row items-center justify-center sm:justify-start text-center gap-1 sm:gap-2 py-2 sm:py-3 px-1 sm:px-4 font-semibold border-b-2 transition sm:whitespace-nowrap ${
+              className={`flex items-center gap-2 py-3 px-3 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
                 activeTab === 'citizen_submit'
                   ? (isRed ? 'border-red-600 text-red-600 bg-red-50/60' : 'border-sky-600 text-sky-600 bg-sky-50/60') + (isDarkMode ? ' !bg-slate-800' : '') + ' rounded-t-lg'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-200' + (isDarkMode ? ' hover:text-slate-200' : '')
@@ -147,14 +147,14 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setActiveTab('public_list')}
-              className={`flex flex-1 sm:flex-none flex-col sm:flex-row items-center justify-center sm:justify-start text-center gap-1 sm:gap-2 py-2 sm:py-3 px-1 sm:px-4 font-semibold border-b-2 transition sm:whitespace-nowrap ${
+              className={`flex items-center gap-2 py-3 px-3 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
                 activeTab === 'public_list'
                   ? (isRed ? 'border-red-600 text-red-600 bg-red-50/60' : 'border-sky-600 text-sky-600 bg-sky-50/60') + (isDarkMode ? ' !bg-slate-800' : '') + ' rounded-t-lg'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-200' + (isDarkMode ? ' hover:text-slate-200' : '')
               }`}
             >
               <ListChecks className={`w-4 h-4 ${activeTab === 'public_list' ? (isRed ? 'text-red-600' : 'text-sky-600') : ''}`} />
-              <span>Phản hồi từ MTTQ Xã</span>
+              <span>Tra Cứu</span>
             </button>
           </nav>
         </div>

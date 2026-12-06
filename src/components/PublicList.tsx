@@ -206,7 +206,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                   <div className="flex items-center justify-between text-sky-900 font-bold">
                     <span className="flex items-center gap-1.5 text-sky-950">
                       <Building className="w-3.5 h-3.5 text-sky-700" />
-                      Phản hồi từ Cán bộ UBND Xã:
+                      Phản hồi từ MTTQ Xã:
                     </span>
                   </div>
                   <p className="text-slate-800 dark:text-slate-200 leading-relaxed font-normal">{item.phanHoiAdmin}</p>
