@@ -14,8 +14,9 @@
  *   TELEGRAM_CHAT_ID    Chat ID nhận thông báo
  *   ADMIN_EMAIL         Email nhận thông báo (để trống nếu không dùng)
  *   ZALO_BOT_TOKEN      Token Zalo Bot (để trống nếu không dùng)
- *   ZALO_CHAT_ID        chat_id nhận tin; nhiều người/nhóm thì cách nhau bằng dấu phẩy
- *                       (cách lấy: xem phần "THÔNG BÁO ZALO" ở cuối file)
+ *   ZALO_GROUP_ID       id nhóm Zalo cán bộ xử lý: nhận tin ĐẦY ĐỦ (có SĐT, vị trí)
+ *   ZALO_CHAT_ID        chat_id riêng: nhận tin ĐÃ CHE (không SĐT, không vị trí)
+ *                       (nhiều id cách nhau dấu phẩy; cách lấy: xem phần "THÔNG BÁO ZALO")
  *
  * Mọi hàm nội bộ đều có dấu "_" ở cuối tên để KHÔNG gọi được bằng google.script.run.
  * Sau khi sửa: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.
@@ -370,10 +371,18 @@ function guiThongBaoTelegram_(id, formData, hinhAnhUrl) {
 // ============================== THÔNG BÁO ZALO (ZALO BOT) ==============================
 /*
  * Gửi tin qua Zalo Bot (bot.zaloplatforms.com), cách dùng giống bot Telegram.
- *   1. Tạo bot theo hướng dẫn trên bot.zaloplatforms.com, chép token vào ZALO_BOT_TOKEN.
- *   2. Từ Zalo cá nhân, nhắn cho bot một tin bất kỳ (hoặc thêm bot vào nhóm rồi nhắn trong nhóm).
- *   3. Chọn hàm layChatIdZalo trên thanh công cụ, bấm ▶ Chạy, chép chat_id trong Nhật ký
- *      thực thi vào ZALO_CHAT_ID. Chạy thuGuiZalo để gửi thử.
+ *   ZALO_GROUP_ID  nhóm Zalo của cán bộ phụ trách xử lý → tin ĐẦY ĐỦ (họ tên, SĐT, vị trí GPS),
+ *                  để cán bộ liên hệ người dân mà không phải đăng nhập. Nhóm này CHỈ được có
+ *                  cán bộ xử lý (Nghị định 13/2023/NĐ-CP): ai trong nhóm cũng đọc được SĐT, vị trí.
+ *   ZALO_CHAT_ID   chat riêng → tin ĐÃ CHE: họ tên dạng "N*** V***", không SĐT, không vị trí.
+ *   Mỗi mục nhận được nhiều id, cách nhau bằng dấu phẩy. Khai báo một hoặc cả hai.
+ *
+ * Cách cài:
+ *   1. Tạo bot trên bot.zaloplatforms.com, chép token vào ZALO_BOT_TOKEN.
+ *   2. Nhắn cho bot một tin (chat riêng), hoặc thêm bot vào nhóm rồi nhắn "@TênBot ..." trong nhóm.
+ *   3. Chọn hàm layChatIdZalo trên thanh công cụ, bấm ▶ Chạy. Trong Nhật ký thực thi,
+ *      id có "(PRIVATE)" chép vào ZALO_CHAT_ID, id có "(GROUP)" chép vào ZALO_GROUP_ID.
+ *   4. Chạy thuGuiZalo: gửi một phản ánh mẫu (bản đầy đủ vào nhóm, bản đã che vào chat riêng).
  * Mỗi tin gửi đi được tính vào hạn mức tin nhắn hằng tháng của bot.
  * Lỗi Zalo chỉ được ghi vào nhật ký, không bao giờ làm hỏng việc lưu phản ánh.
  */
@@ -381,44 +390,79 @@ function guiThongBaoTelegram_(id, formData, hinhAnhUrl) {
 var ZALO_BOT_API = "https://bot-api.zaloplatforms.com/bot";
 var ZALO_MAX_TEXT = 2000; // giới hạn độ dài tin văn bản của Zalo Bot
 
-/** Danh sách chat_id nhận tin (nhiều người/nhóm: cách nhau bằng dấu phẩy). */
-function layDanhSachChatIdZalo_() {
-  return (getConfig_("ZALO_CHAT_ID") || getConfig_("ZALO_GROUP_ID")).split(",")
+/** Đọc một Script Property chứa danh sách id cách nhau bằng dấu phẩy. */
+function layDanhSachIdZalo_(key) {
+  return getConfig_(key).split(",")
     .map(function (s) { return s.trim(); })
     .filter(String);
 }
 
-function guiThongBaoZalo_(id, formData, hinhAnhUrl) {
-  if (!getConfig_("ZALO_BOT_TOKEN") || !layDanhSachChatIdZalo_().length) return;
-  try {
-    var head =
-      "📢 PHẢN ÁNH MỚI\n" +
-      "Mã: " + id + "\n" +
-      "Người gửi: " + (formData.nguoiGui || "Vô danh") + "\n" +
-      "SĐT: " + (formData.soDienThoai || "Không cung cấp") + "\n" +
-      "Ấp: " + (formData.khuPho || "") + "\n" +
-      "Danh mục: " + (formData.danhMuc || "") + "\n" +
-      "Nội dung: ";
-    var tail =
-      (formData.viTri ? "\n📍 Vị trí: " + formData.viTri : "") +
-      (hinhAnhUrl ? "\n📷 Ảnh: " + hinhAnhUrl : "");
-    var noiDung = String(formData.noiDung || "");
-    var budget = ZALO_MAX_TEXT - head.length - tail.length;
-    if (noiDung.length > budget) noiDung = noiDung.slice(0, Math.max(0, budget - 1)) + "…";
+/** Ghép tin; nội dung phản ánh bị cắt bớt để cả tin không vượt quá ZALO_MAX_TEXT. */
+function ghepTinZalo_(head, noiDung, tail) {
+  noiDung = String(noiDung || "");
+  var budget = ZALO_MAX_TEXT - head.length - tail.length;
+  if (noiDung.length > budget) noiDung = noiDung.slice(0, Math.max(0, budget - 1)) + "…";
+  return head + noiDung + tail;
+}
 
-    var kq = guiTinZalo_(head + noiDung + tail);
-    if (kq.errors.length) Logger.log("Zalo: gửi được " + kq.sent + "/" + kq.total + ". " + kq.errors.join("; "));
+/** Trả về { sent, total, errors } để hàm gửi thử ghi kết quả; addPhanAnh_ không dùng giá trị này. */
+function guiThongBaoZalo_(id, formData, hinhAnhUrl) {
+  var kq = { sent: 0, total: 0, errors: [] };
+  if (!getConfig_("ZALO_BOT_TOKEN")) return kq;
+  var caNhan = layDanhSachIdZalo_("ZALO_CHAT_ID");
+  var nhom = layDanhSachIdZalo_("ZALO_GROUP_ID");
+  if (!caNhan.length && !nhom.length) return kq;
+  var cong = function (r, nhan) {
+    kq.sent += r.sent;
+    kq.total += r.total;
+    kq.errors = kq.errors.concat(r.errors.map(function (e) { return nhan + " " + e; }));
+  };
+  try {
+    var linkAnh = hinhAnhUrl ? "\n📷 Ảnh: " + hinhAnhUrl : "";
+
+    if (nhom.length) {
+      // Nhóm chỉ gồm cán bộ phụ trách xử lý, nên nhận đủ thông tin để liên hệ người dân.
+      var tinDayDu = ghepTinZalo_(
+        "📢 PHẢN ÁNH MỚI\n" +
+        "Mã: " + id + "\n" +
+        "Người gửi: " + (formData.nguoiGui || "Vô danh") + "\n" +
+        "SĐT: " + (formData.soDienThoai || "Không cung cấp") + "\n" +
+        "Ấp: " + (formData.khuPho || "") + "\n" +
+        "Danh mục: " + (formData.danhMuc || "") + "\n" +
+        "Nội dung: ",
+        formData.noiDung,
+        (formData.viTri ? "\n📍 Vị trí: " + formData.viTri : "") + linkAnh
+      );
+      cong(guiTinZalo_(tinDayDu, nhom), "[nhóm]");
+    }
+
+    if (caNhan.length) {
+      // Chỉ gồm những gì trang Tra cứu công khai đã hiển thị.
+      var tinDaChe = ghepTinZalo_(
+        "📢 PHẢN ÁNH MỚI\n" +
+        "Mã: " + id + "\n" +
+        "Người gửi: " + maskName_(formData.nguoiGui || "Vô danh") + "\n" +
+        "Ấp: " + (formData.khuPho || "") + "\n" +
+        "Danh mục: " + (formData.danhMuc || "") + "\n" +
+        "Nội dung: ",
+        String(formData.noiDung || "").replace(LEGACY_GPS_PATTERN, ""),
+        linkAnh + "\n👉 Cán bộ đăng nhập trang quản trị để xem số điện thoại và vị trí."
+      );
+      cong(guiTinZalo_(tinDaChe, caNhan), "[riêng]");
+    }
+
+    if (kq.errors.length) Logger.log("Zalo: " + kq.errors.join("; "));
   } catch (error) {
+    kq.errors.push(error.toString());
     Logger.log("Lỗi gửi Zalo: " + error.toString());
   }
+  return kq;
 }
 
 /** Gửi tin văn bản thuần (không parse_mode) đến từng chat_id. Trả về { sent, total, errors }. */
-function guiTinZalo_(text) {
+function guiTinZalo_(text, chatIds) {
   var token = getConfig_("ZALO_BOT_TOKEN");
   if (!token) throw new Error("Chưa khai báo ZALO_BOT_TOKEN trong Script Properties.");
-  var chatIds = layDanhSachChatIdZalo_();
-  if (!chatIds.length) throw new Error("Chưa khai báo ZALO_CHAT_ID trong Script Properties.");
 
   var result = { sent: 0, total: chatIds.length, errors: [] };
   for (var i = 0; i < chatIds.length; i++) {
@@ -454,15 +498,32 @@ function moTaLoiZalo_(body) {
 // ---- Hai hàm dưới đây KHÔNG có dấu "_" để chọn được trong trình chỉnh sửa Apps Script. ----
 // Web app này không phục vụ trang HTML nào, nên google.script.run không gọi được chúng từ bên ngoài.
 
-/** Gửi một tin thử đến ZALO_CHAT_ID và ghi kết quả vào nhật ký. */
+/**
+ * Gửi một PHẢN ÁNH MẪU (dữ liệu giả, không ghi vào Sheet) đúng như khi có phản ánh thật:
+ * ZALO_GROUP_ID nhận bản đầy đủ, ZALO_CHAT_ID nhận bản đã che. Kết quả ghi vào nhật ký.
+ */
 function thuGuiZalo() {
-  var kq = guiTinZalo_("✅ Tin thử từ hệ thống phản ánh UB MTTQ xã An Thới Đông (" + formatDate_(new Date()) + ").");
-  Logger.log("Gửi thành công " + kq.sent + "/" + kq.total + "." + (kq.errors.length ? " Lỗi: " + kq.errors.join("; ") : ""));
+  if (!getConfig_("ZALO_BOT_TOKEN")) throw new Error("Chưa khai báo ZALO_BOT_TOKEN trong Script Properties.");
+  var soRieng = layDanhSachIdZalo_("ZALO_CHAT_ID").length;
+  var soNhom = layDanhSachIdZalo_("ZALO_GROUP_ID").length;
+  if (!soRieng && !soNhom) throw new Error("Chưa khai báo ZALO_CHAT_ID hoặc ZALO_GROUP_ID trong Script Properties.");
+
+  var kq = guiThongBaoZalo_("PA-TIN-THU", {
+    nguoiGui: "Nguyễn Văn Thử",
+    soDienThoai: "0900000000",
+    khuPho: "Ấp An Bình",
+    danhMuc: "Khác",
+    noiDung: "✅ Đây là tin THỬ của hệ thống phản ánh UB MTTQ xã An Thới Đông (" +
+      formatDate_(new Date()) + "). Không cần xử lý.",
+    viTri: "https://www.google.com/maps?q=10.7,106.7"
+  }, "");
+  Logger.log("Chat riêng: " + soRieng + " id, nhóm: " + soNhom + " id. Gửi thành công " + kq.sent + "/" + kq.total + "." +
+    (kq.errors.length ? " Lỗi: " + kq.errors.join("; ") : " Mở Zalo để xem tin."));
 }
 
 /**
- * Lấy chat_id: nhắn cho bot một tin trước, rồi chạy hàm này trong vòng vài phút.
- * Không dùng được nếu bot đã đặt Webhook (khi đó phải xóa Webhook trước).
+ * Lấy chat_id: nhắn cho bot một tin trước (trong nhóm thì nhắc tên bot), rồi chạy hàm này ngay.
+ * Mỗi lần chạy đọc được một tin mới. Không dùng được nếu bot đã đặt Webhook.
  */
 function layChatIdZalo() {
   var token = getConfig_("ZALO_BOT_TOKEN");
@@ -483,7 +544,7 @@ function layChatIdZalo() {
       ((msg.from && msg.from.display_name) || "") + "  —  tin: " + String(msg.text || "").slice(0, 30));
   });
   Logger.log(found
-    ? "Chép chat_id vào Script Property ZALO_CHAT_ID."
+    ? "Id có (PRIVATE) chép vào ZALO_CHAT_ID, id có (GROUP) chép vào ZALO_GROUP_ID."
     : "Chưa thấy tin nhắn mới. Hãy nhắn cho bot một tin rồi chạy lại ngay.");
 }
 
