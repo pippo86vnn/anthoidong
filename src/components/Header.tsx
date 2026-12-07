@@ -49,14 +49,14 @@ export const Header: React.FC<HeaderProps> = ({
     <header className={`${headerBg} text-white shadow-xl`}>
       {/* Top Bar Banner */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           {/*
             Điện thoại: hai dòng tên cơ quan nằm trên cùng, trải hết chiều ngang; cỡ chữ tính theo
             bề rộng màn hình để mỗi dòng luôn nằm gọn trên một hàng. Từ sm trở lên: logo bên trái.
           */}
           <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 items-center">
             <div className="col-span-2 sm:col-span-1 sm:col-start-2 flex items-center">
-              <span className={`px-2.5 py-0.5 rounded-full text-[length:calc((100vw-2rem)/38)] sm:text-[11px] whitespace-nowrap sm:whitespace-normal font-medium border ${badgeBg}`}>
+              <span className={`px-2.5 py-0.5 rounded-full text-[length:calc((100vw-2rem)/34)] sm:text-2xs whitespace-nowrap sm:whitespace-normal font-medium border ${badgeBg}`}>
                 ỦY BAN MẶT TRẬN TỔ QUỐC VIỆT NAM XÃ AN THỚI ĐÔNG
               </span>
             </div>
@@ -73,17 +73,17 @@ export const Header: React.FC<HeaderProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3">
-            <div className="flex items-center gap-3 bg-black/20 backdrop-blur-md p-2.5 rounded-2xl border border-white/10 text-xs">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 text-white border border-white/20">
-                <Building2 className="w-4 h-4 text-white/80" />
+          <div className="flex flex-col sm:flex-row items-end sm:items-center gap-3 xl:shrink-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5 sm:gap-3 xl:gap-1.5 bg-black/20 backdrop-blur-md p-1.5 sm:p-2.5 rounded-2xl border border-white/10 text-2xs whitespace-nowrap">
+              <div className="flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-white/10 text-white border border-white/20">
+                <Building2 className="hidden sm:block xl:hidden w-4 h-4 text-white/80" />
                 <span>8 Ấp</span>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-100 border border-emerald-400/20">
-                <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+              <div className="flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-100 border border-emerald-400/20">
+                <CheckCircle2 className="hidden sm:block xl:hidden w-4 h-4 text-emerald-300" />
                 <span>Tổng số sự việc: <strong>{totalCount}</strong></span>
               </div>
-              <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${isLoading ? 'bg-amber-500/20 text-amber-100 border-amber-400/20' : hasError ? 'bg-rose-500/30 text-rose-100 border-rose-400/30' : 'bg-emerald-500/20 text-emerald-100 border-emerald-400/20'}`}>
+              <div className={`flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-xl border ${isLoading ? 'bg-amber-500/20 text-amber-100 border-amber-400/20' : hasError ? 'bg-rose-500/30 text-rose-100 border-rose-400/30' : 'bg-emerald-500/20 text-emerald-100 border-emerald-400/20'}`}>
                 <div className={`w-2 h-2 rounded-full ${isLoading ? 'bg-amber-400 animate-pulse' : hasError ? 'bg-rose-400' : 'bg-emerald-400'}`}></div>
                 <span>{isLoading ? 'Đang kết nối...' : hasError ? 'Mất kết nối' : 'Đã kết nối'}</span>
               </div>
@@ -106,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
               <button 
                 onClick={() => setActiveTab('admin_manage')}
-                className="p-2 hover:bg-amber-500/20 hover:text-amber-300 rounded-lg transition flex items-center gap-2 text-xs font-semibold bg-white/5"
+                className="p-2 hover:bg-amber-500/20 hover:text-amber-300 rounded-lg transition flex items-center gap-2 text-xs whitespace-nowrap font-semibold bg-white/5"
                 title="Đăng nhập quản trị"
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -120,10 +120,10 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Navigation Tabs */}
       <div className={`${isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'} border-b shadow-sm sticky top-0 z-30`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex space-x-1 sm:space-x-4 overflow-x-auto py-1 no-scrollbar text-xs sm:text-sm">
+          <nav className="flex justify-between sm:justify-start sm:space-x-4 overflow-x-auto py-1 no-scrollbar text-xs sm:text-sm">
             <button
               onClick={() => setActiveTab('dashboard')}
-              className={`flex items-center gap-2 py-3 px-3 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
+              className={`flex items-center gap-1 sm:gap-2 py-3 px-1.5 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
                 activeTab === 'dashboard'
                   ? (isRed ? 'border-red-600 text-red-600 bg-red-50/60' : 'border-emerald-600 text-emerald-600 bg-emerald-50/60') + (isDarkMode ? ' !bg-slate-800' : '') + ' rounded-t-lg'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-200' + (isDarkMode ? ' hover:text-slate-200' : '')
@@ -135,7 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setActiveTab('citizen_submit')}
-              className={`flex items-center gap-2 py-3 px-3 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
+              className={`flex items-center gap-1 sm:gap-2 py-3 px-1.5 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
                 activeTab === 'citizen_submit'
                   ? (isRed ? 'border-red-600 text-red-600 bg-red-50/60' : 'border-sky-600 text-sky-600 bg-sky-50/60') + (isDarkMode ? ' !bg-slate-800' : '') + ' rounded-t-lg'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-200' + (isDarkMode ? ' hover:text-slate-200' : '')
@@ -147,7 +147,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setActiveTab('public_list')}
-              className={`flex items-center gap-2 py-3 px-3 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
+              className={`flex items-center gap-1 sm:gap-2 py-3 px-1.5 sm:px-4 font-semibold border-b-2 transition whitespace-nowrap ${
                 activeTab === 'public_list'
                   ? (isRed ? 'border-red-600 text-red-600 bg-red-50/60' : 'border-sky-600 text-sky-600 bg-sky-50/60') + (isDarkMode ? ' !bg-slate-800' : '') + ' rounded-t-lg'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-200' + (isDarkMode ? ' hover:text-slate-200' : '')

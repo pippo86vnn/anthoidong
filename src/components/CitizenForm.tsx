@@ -305,7 +305,7 @@ export const CitizenForm: React.FC<CitizenFormProps> = ({ onSubmit, onSuccessNav
                     href={viTri} 
                     target="_blank" 
                     rel="noreferrer"
-                    className="text-[11px] text-emerald-600 font-medium bg-emerald-50 px-2 py-1 rounded border border-emerald-200 hover:bg-emerald-100 transition truncate max-w-[200px]"
+                    className="text-2xs text-emerald-600 font-medium bg-emerald-50 px-2 py-1 rounded border border-emerald-200 hover:bg-emerald-100 transition truncate max-w-[200px]"
                     title={viTri}
                   >
                     ✅ Đã lấy được vị trí

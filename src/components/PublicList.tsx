@@ -68,7 +68,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
     <div className="space-y-6">
       {/* Search & Filter Header Card */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col gap-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <span>📋</span> Danh sách phản ánh công khai
@@ -78,7 +78,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Search Box */}
             <div className="relative min-w-[200px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -149,8 +149,8 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
             >
               <div className="space-y-3">
                 {/* Header info */}
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2.5">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700 pb-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-0.5 rounded-lg">
                       {item.id}
                     </span>
@@ -162,11 +162,11 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                 </div>
 
                 {/* Category & Date */}
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">
                     🏷️ {item.danhMuc}
                   </span>
-                  <span className="text-slate-400 text-[11px] flex items-center gap-1">
+                  <span className="text-slate-400 text-2xs flex items-center gap-1">
                     <Calendar className="w-3 h-3" /> {item.thoiGian}
                   </span>
                 </div>
@@ -212,7 +212,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                   <p className="text-slate-800 dark:text-slate-200 leading-relaxed font-normal">{item.phanHoiAdmin}</p>
                   
                   {item.canBoXuLy && (
-                    <div className="flex items-center gap-1 text-[11px] text-sky-800 font-medium">
+                    <div className="flex items-center gap-1 text-2xs text-sky-800 font-medium">
                       <span>👤 Cán bộ xử lý: {item.canBoXuLy}</span>
                     </div>
                   )}
@@ -222,7 +222,7 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                       <button
                         type="button"
                         onClick={() => onOpenImageModal(item.hinhAnhXuLy!)}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 hover:text-emerald-900 font-medium hover:underline bg-emerald-100 px-2 py-1 rounded border border-emerald-200"
+                        className="inline-flex items-center gap-1.5 text-2xs text-emerald-700 hover:text-emerald-900 font-medium hover:underline bg-emerald-100 px-2 py-1 rounded border border-emerald-200"
                       >
                         ✅ Xem ảnh đã xử lý
                         <ExternalLink className="w-3 h-3" />
@@ -230,12 +230,12 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                     </div>
                   )}
 
-                  <div className="text-[10px] text-sky-700/80 text-right pt-1 border-t border-sky-200/50 mt-1.5">
+                  <div className="text-2xs text-sky-700/80 text-right pt-1 border-t border-sky-200/50 mt-1.5">
                     Cập nhật lần cuối: {item.ngayCapNhat || item.thoiGian}
                   </div>
                 </div>
               ) : (
-                <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-[11px] text-slate-400 italic text-center">
+                <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 text-2xs text-slate-400 italic text-center">
                   ⏳ Chưa có phản hồi chính thức từ cán bộ chuyên trách Xã.
                 </div>
               )}

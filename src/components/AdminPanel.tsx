@@ -29,7 +29,7 @@ const STATUS_BADGE: Record<TrangThaiPhanAnh, { label: string; className: string 
 const StatusBadge: React.FC<{ status: TrangThaiPhanAnh }> = ({ status }) => {
   const badge = STATUS_BADGE[status];
   if (!badge) return null;
-  return <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${badge.className}`}>{badge.label}</span>;
+  return <span className={`px-2.5 py-1 rounded-full text-2xs font-bold whitespace-nowrap ${badge.className}`}>{badge.label}</span>;
 };
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, notice, onLogin, onLogout, onUpdateItem, onOpenImageModal }) => {
@@ -135,7 +135,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
         <div>
           <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">Xác thực Quản trị viên</h2>
           <p className="text-slate-500 text-xs sm:text-sm mt-1">
-            Giao diện dành riêng cho Cán bộ UBND Xã An Thới Đông để cập nhật tiến độ xử lý Google Sheet
+            Phản hồi từ MTTQ Xã An Thới Đông: nơi cán bộ cập nhật tiến độ xử lý vào Google Sheet
           </p>
         </div>
 
@@ -181,13 +181,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
   return (
     <div className="space-y-6">
       {/* Top Banner Control */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
             <ShieldCheck className="w-5 h-5 text-amber-600" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
                 CÁN BỘ XÃ AN THỚI ĐÔNG
               </span>
@@ -205,8 +205,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-48">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:flex xl:items-center gap-2 w-full xl:w-auto">
+          <div className="relative flex-1 xl:w-48">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
@@ -252,8 +252,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
         </div>
       </div>
 
-      {/* Điện thoại (< md): hiển thị dạng thẻ thay cho bảng 8 cột phải vuốt ngang */}
-      <div className="md:hidden space-y-3">
+      {/* Dưới xl (điện thoại, máy tính bảng): hiển thị dạng thẻ thay cho bảng 8 cột phải vuốt ngang */}
+      <div className="xl:hidden grid md:grid-cols-2 gap-3 items-start">
         {filteredItems.length === 0 ? (
           <p className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-center py-8 text-sm text-slate-400">
             Không có phản ánh nào phù hợp.
@@ -267,7 +267,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-mono text-xs font-bold text-sky-800 dark:text-sky-300 break-all">{item.id}</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">{item.thoiGian}</p>
+                  <p className="text-2xs text-slate-400 mt-0.5">{item.thoiGian}</p>
                 </div>
                 <StatusBadge status={item.trangThai} />
               </div>
@@ -312,8 +312,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
         )}
       </div>
 
-      {/* Máy tính / máy tính bảng (≥ md): bảng */}
-      <div className="hidden md:block bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+      {/* Máy tính (≥ xl): bảng */}
+      <div className="hidden xl:block bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300 border-collapse">
             <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-500 uppercase font-semibold border-b border-slate-200 dark:border-slate-700">
@@ -341,12 +341,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
                     <td className="p-3.5 font-mono font-bold text-sky-800 whitespace-nowrap">
                       ...{item.id.slice(-3)}
                     </td>
-                    <td className="p-3.5 whitespace-nowrap text-slate-500 text-[11px]">
+                    <td className="p-3.5 whitespace-nowrap text-slate-500 text-2xs">
                       {item.thoiGian.match(/\d{1,2}\/\d{1,2}\/\d{4}/)?.[0] || item.thoiGian.split(' ')[0]}
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
                       <div className="font-bold text-slate-800 dark:text-slate-200">{item.nguoiGui}</div>
-                      <div className="text-[11px] font-mono text-slate-400">{item.soDienThoai}</div>
+                      <div className="text-2xs font-mono text-slate-400">{item.soDienThoai}</div>
                     </td>
                     <td className="p-3.5 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
                       📍 {item.khuPho}
@@ -358,7 +358,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
                         <button
                           type="button"
                           onClick={() => onOpenImageModal(item.hinhAnh)}
-                          className="text-[11px] text-sky-600 hover:underline mt-1 block"
+                          className="text-2xs text-sky-600 hover:underline mt-1 block"
                         >
                           📷 Xem ảnh đính kèm
                         </button>
@@ -368,7 +368,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
                           href={safeHttpUrl(item.viTri)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[11px] text-emerald-700 hover:underline mt-1 inline-flex items-center gap-1"
+                          className="text-2xs text-emerald-700 hover:underline mt-1 inline-flex items-center gap-1"
                         >
                           <MapPin className="w-3 h-3" /> Xem vị trí
                         </a>
@@ -379,14 +379,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ items, isAuthenticated, 
                     </td>
                     <td className="p-3.5 max-w-xs">
                       {item.phanHoiAdmin ? (
-                        <div className="text-slate-700 dark:text-slate-300 bg-sky-50 p-2 rounded-lg border border-sky-100 text-[11px]">
+                        <div className="text-slate-700 dark:text-slate-300 bg-sky-50 p-2 rounded-lg border border-sky-100 text-2xs">
                           <p className="line-clamp-3">{item.phanHoiAdmin}</p>
                           {item.canBoXuLy && (
                             <p className="text-sky-700 font-semibold mt-1">👤 {item.canBoXuLy}</p>
                           )}
                         </div>
                       ) : (
-                        <span className="text-slate-300 italic text-[11px]">Chưa phản hồi</span>
+                        <span className="text-slate-300 italic text-2xs">Chưa phản hồi</span>
                       )}
                     </td>
                     <td className="p-3.5 whitespace-nowrap text-center">

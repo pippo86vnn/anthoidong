@@ -266,7 +266,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className={`${isDarkMode ? 'bg-slate-900 border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'} border-t mt-12 text-xs py-6`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col xl:flex-row items-center text-center xl:text-left justify-between gap-4">
           <div className={`flex items-center gap-2 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
             <Building className={`w-4 h-4 ${themeColor === 'red' ? 'text-red-600' : 'text-sky-600'}`} />
             <span>
@@ -274,17 +274,17 @@ export default function App() {
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
             <button
               onClick={handleResetData}
-              className={`${isDarkMode ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'} flex items-center gap-1 transition`}
+              className={`${isDarkMode ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'} flex items-center gap-1 whitespace-nowrap transition`}
               title="Tải lại dữ liệu"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Tải lại dữ liệu</span>
             </button>
 
-            <span className={isDarkMode ? 'text-slate-700' : 'text-slate-300'}>|</span>
+            <span className={`hidden sm:inline ${isDarkMode ? 'text-slate-700' : 'text-slate-300'}`}>|</span>
 
             <span className={isDarkMode ? 'text-slate-500' : 'text-slate-400'}>
               Hotline: 0377 783 877. Địa chỉ: Lý Nhơn, ấp Lý Thái Bửu, xã An Thới Đông, TP. Hồ Chí Minh
