@@ -175,7 +175,8 @@ function toPublicItem_(item) {
   return {
     id: item.id,
     thoiGian: item.thoiGian,
-    nguoiGui: maskName_(item.nguoiGui),
+    // Phản ánh, góp ý: không trả tên người gửi ra ngoài. Tin chia sẻ: tên đã che.
+    nguoiGui: item.danhMuc === "Chia sẻ cộng đồng ấp" ? maskName_(item.nguoiGui) : "",
     soDienThoai: "",
     khuPho: item.khuPho,
     danhMuc: item.danhMuc,

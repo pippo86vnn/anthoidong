@@ -27,7 +27,7 @@ npm run lint      # = tsc --noEmit (dự án chỉ có kiểm tra kiểu này)
 
 - **Toàn bộ state và lời gọi API nằm trong `src/App.tsx`.** Các component chỉ nhận props, không tự gọi mạng. Mặc định mở tab `dashboard`. Điều hướng chỉ là state `activeTab` (`TabType` trong `src/types.ts`), không có router.
 - **API Apps Script:** chỉ một endpoint `GAS_URL` (viết cứng trong `App.tsx`). Mọi lời gọi đều đi qua `postToGas()` trong `App.tsx`: `POST` body JSON, header `Content-Type: text/plain;charset=utf-8`. Header này **cố ý** dùng để tránh CORS preflight, vì Apps Script không trả lời được `OPTIONS`; đừng đổi sang `application/json`. Các action:
-  - `getAll` → `PhanAnhItem[]` **bản công khai đã che ở server**: không có SĐT, không có `viTri`, họ tên dạng `N*** V***`, vị trí GPS kiểu cũ bị cắt khỏi `noiDung`.
+  - `getAll` → `PhanAnhItem[]` **bản công khai đã che ở server**: không có SĐT, không có `viTri`, họ tên để trống với phản ánh, góp ý (theo yêu cầu của xã) và dạng `N*** V***` với tin "Chia sẻ cộng đồng ấp", vị trí GPS kiểu cũ bị cắt khỏi `noiDung`.
   - `create` (`data`) → `{ success, id }`. ID do server sinh.
   - `login` (`pin`) → `{ success, token }`. Token lưu trong `CacheService` 6 giờ; sai 10 lần thì khóa đăng nhập 10 phút.
   - `getAdmin` (`token`) → `{ success, items }` dữ liệu đầy đủ. `updateAdmin` (`token, id, trangThai, phanHoiAdmin, canBoXuLy, hinhAnhXuLy`) → `{ success, hinhAnhXuLy }`. Token sai hoặc hết hạn thì trả `{ authError: true }`. `logout` (`token`).
@@ -50,7 +50,7 @@ npm run lint      # = tsc --noEmit (dự án chỉ có kiểm tra kiểu này)
 - Chỉ dùng class Tailwind v4 viết thẳng trong JSX, không có file CSS riêng cho component. Thêm biến thể `dark:` khi tạo giao diện mới. Icon lấy từ `lucide-react`, biểu đồ dùng `recharts`.
 - Thời gian là **chuỗi** định dạng `vi-VN` (`dd/MM/yyyy HH:mm:ss`), tạo ở client; không dùng `Date`/ISO trong dữ liệu.
 - ID phản ánh có dạng `PA{yyyyMMdd}-{3 số ngẫu nhiên}`, sinh ở client làm dự phòng; nếu server trả về `id` thì dùng `id` đó.
-- Hiển thị công khai (tab Tra cứu, Dashboard) phải che họ tên và SĐT bằng `maskName`/`maskPhone`. Hai hàm này hiện bị lặp ở `PublicList.tsx` và `DashboardView.tsx`.
+- Hiển thị công khai (tab Tra cứu, Dashboard) phải **ẩn hẳn** họ tên và SĐT ở phản ánh, góp ý; tin "Chia sẻ cộng đồng ấp" thì che bằng `maskName`/`maskPhone`. Hai hàm này hiện bị lặp ở `PublicList.tsx` và `DashboardView.tsx`.
 - Alias `@/` trỏ về thư mục gốc repo, nhưng code hiện đang dùng import tương đối.
 
 ## Người dùng cuối

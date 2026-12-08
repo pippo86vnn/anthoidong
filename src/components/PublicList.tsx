@@ -171,14 +171,16 @@ export const PublicList: React.FC<PublicListProps> = ({ items, onOpenImageModal 
                   </span>
                 </div>
 
-                {/* Citizen Name & Phone */}
-                <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
-                  <span>👤 Người gửi: <strong>{maskName(item.nguoiGui)}</strong></span>
-                  <span className="text-slate-300">|</span>
-                  <span className="flex items-center gap-1 font-mono text-slate-500">
-                    <Phone className="w-3 h-3 text-slate-400" /> {maskPhone(item.soDienThoai)}
-                  </span>
-                </div>
+                {/* Người gửi: chỉ hiện (đã che) ở tin chia sẻ; phản ánh, góp ý thì ẩn hẳn */}
+                {item.danhMuc === 'Chia sẻ cộng đồng ấp' && (
+                  <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
+                    <span>👤 Người gửi: <strong>{maskName(item.nguoiGui)}</strong></span>
+                    <span className="text-slate-300">|</span>
+                    <span className="flex items-center gap-1 font-mono text-slate-500">
+                      <Phone className="w-3 h-3 text-slate-400" /> {maskPhone(item.soDienThoai)}
+                    </span>
+                  </div>
+                )}
 
                 {/* Content */}
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-100 dark:border-slate-700">

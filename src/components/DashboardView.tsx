@@ -506,7 +506,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ items }) => {
                   </span>
                 </div>
                 <div className="font-semibold text-slate-800 dark:text-slate-200">
-                  🏷️ {item.danhMuc} - Người gửi: {maskName(item.nguoiGui)} ({maskPhone(item.soDienThoai)})
+                  🏷️ {item.danhMuc}{item.danhMuc === COMMUNITY_CATEGORY && ` - Người gửi: ${maskName(item.nguoiGui)} (${maskPhone(item.soDienThoai)})`}
                 </div>
                 <p className="text-slate-600 dark:text-slate-400 line-clamp-2 italic">"{item.noiDung}"</p>
               </div>
